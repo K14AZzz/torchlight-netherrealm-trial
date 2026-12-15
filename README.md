@@ -1,7 +1,9 @@
-# 火炬之光无限 · 异界试炼
+# 火炬·异界觉醒
 
-浏览器即可试玩的肉鸽 ARPG 小关。
+[在线游玩](https://k14azzz.github.io/torchlight-netherrealm-trial/)
 
-**在线试玩：** https://k14azzz.github.io/torchlight-netherrealm-trial/
+单机肉鸽动作网页游戏。可选择猫眼·艾瑞卡「疾风追猎」、狂人·雷恩「怒火」或圣枪·卡里诺「荣光游侠」，挑战九个关卡，搭配增幅与装备。
 
-本地打开 index.html 也可以玩。
+手机拖动摇杆或点地移动。电脑可用 WASD 移动、2 释放范围技、空格闪避、Q 喝药、E 打开装备。进度保存在当前浏览器，每关入口自动存档。
+
+也可以下载 index.html 后离线打开。在线和本地进度分别保存。
