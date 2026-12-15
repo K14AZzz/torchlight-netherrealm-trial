@@ -1021,7 +1021,14 @@ function bossHazards(e,phase){
 }
 function hazards(dt){
  if(G.cleared){G.hazards=[];return}
- for(let g of G.hazards){g.t-=dt;if(g.t<=0){if(dist(g,G.player)<g.r+6)dealPlayerHit(g,g.dmg);sigil(g.x,g.y,g.r,bio()===1?'#8effff':'#ff673c',bio()===1?'ice':'blast')}}G.hazards=G.hazards.filter(g=>g.t>0)
+ for(let g of G.hazards){g.t-=dt;if(g.t<=0){if(g.storm){
+   for(let j=-1;j<=1;j++)sparkLine(g.x+j*54,g.y-570,g.x,g.y,"#ffd693");
+   noiseHit(.085,.23);G.shake=7;
+ }
+ if(dist(g,G.player)<g.r+6){
+   if(g.storm){let p=G.player;if(p.dash<=0&&p.invuln<.33)p.invuln=0;}
+   dealPlayerHit(g,g.dmg);
+ }sigil(g.x,g.y,g.r,bio()===1?'#8effff':'#ff673c',bio()===1?'ice':'blast')}}G.hazards=G.hazards.filter(g=>g.t>0)
 }
 function bossCrest(c,col){
  const b=bio();for(let d of [-1,1]){c.save();c.scale(d,1);
@@ -1111,7 +1118,7 @@ function buildRoom(){
  Object.assign(G,{state:'play',paused:false,pet:makePet(p),wave:0,cleared:false,sx:0,sy:0,shake:0,flash:0,combo:0,comboT:0,hold:0,portal:null,hintT:0,spawnT:0,walls:[],queue:[],roomW:1640,roomH:1900,fx:[],hazards:[],alerts:[],dropCount:0,alertT:0,freezeT:0,choice:null});
  for(let k of ['enemies','loots','bullets','grounds','floats','particles','echoes'])G[k]=[];
  Object.assign(p,{x:820,y:950,invuln:1.3,atkCd:0,whirl:0,flasking:0,hitT:0,flask:0,attackT:0,dash:0,esDelay:0,cds:{0:0,1:0,2:0},dead:false,moving:false});
- G.pet=makePet(p);G.cam={x:p.x-W/2,y:p.y-H*.535};G.waveCount=bossStage()?1:2;
+ G.anchor={x:p.x,y:p.y,t:0};G.pet=makePet(p);G.cam={x:p.x-W/2,y:p.y-H*.535};G.waveCount=bossStage()?1:2;
  G.walls=[{x:0,y:0,w:1640,h:40},{x:0,y:1860,w:1640,h:40},{x:0,y:0,w:40,h:1900},{x:1600,y:0,w:40,h:1900}];
  G.tier=(G.mode==='hard'?1.32:1)*(G.risk?1.22:1)*Math.pow(1.22,Math.floor(G.room/9));
  show('');$('hud').hidden=false;$('gate').hidden=true;$('prize').hidden=true;$('hint').className='';$('frame').classList.add('playing');
@@ -1249,7 +1256,18 @@ function update(dt){
  for(let i=0;i<3;i++)p.cds[i]=Math.max(0,p.cds[i]-dt);
  if(p.flasking>0){p.flasking-=dt;p.hp=Math.min(p.maxhp,p.hp+p.maxhp*.19*dt)}
  p.mp=Math.min(p.maxmp,p.mp+10*dt);if(!p.esDelay)p.es=Math.min(p.maxes,p.es+p.maxes*.095*dt);
- if(!G.cleared)foes(dt);hazards(dt);
+ if(!G.cleared){
+ foes(dt);
+ if(G.room>=1&&G.enemies.length){
+  const anchor=G.anchor;
+  if(dist(anchor,p)>92)G.anchor={x:p.x,y:p.y,t:0};
+  else if((anchor.t+=dt)>(G.mode==='hard'?1.65:2.65)){
+    anchor.t=0;G.hazards.push({x:p.x,y:p.y,r:92,t:1.05,max:1.05,storm:true,dmg:(p.maxhp+p.maxes)*(G.mode==='hard'?.68:.53)});
+    hint("落雷将至 · 离开红圈",1);beep(390,.27,"triangle",.048,140);
+  }
+ }
+}
+hazards(dt);
  if(!p.dead&&!G.cleared){
  let target=nearestEnemy(p,p.skills[0]==='cleave'?110*p.mods.area:445);
  if(target&&!p.whirl&&!p.dash)castSlot(0);
@@ -1302,6 +1320,7 @@ function paintLoot(l){
 function warning(e){
  const u=e.telegraph;if(!u)return;let c=ctx,k=1-u.t/u.max;
  c.save();c.translate(wx(u.x),wy(u.y));c.rotate(u.a);
+ if(u.storm){c.save();c.rotate(-u.a);glow(c,0,0,u.r*1.18,'#ff3e20',.45);c.strokeStyle='#fff19f';c.lineWidth=6;c.beginPath();c.arc(0,0,u.r+6,-Math.PI/2,-Math.PI/2+TAU*k);c.stroke();poly(c,[-4,-34,-26,6,-4,6,-11,36,24,-9,3,-9,12,-34],'#ffeebc','#ec321d',2);c.restore()}
  if(u.kind==='beam'||u.kind==='shot'){let w=u.kind==='beam'?36:8;c.fillStyle='#ff243d4d';c.fillRect(0,-w,840,2*w);c.fillStyle='#ff503c66';c.fillRect(0,-w*k,840,2*w*k);for(let s of [-1,1])line(c,[0,s*w,840,s*w],'#ff976b',2)}
  else{oval(c,0,0,u.r,u.r,'#c10a2544','#ff6853',3);oval(c,0,0,u.r*k,u.r*k,'#ff3c3244','#ff9978',2);if(u.kind==='fan')for(let i=0;i<(bio()===1?16:10);i++){c.rotate(TAU/(bio()===1?16:10));line(c,[0,14,0,143],'#ff715b99',4)}}
  c.restore()
@@ -1420,7 +1439,7 @@ function talent(){
 }
 function book(){show(head('CODEX','联动图鉴')+'<p>已激活 '+profile.found.length+' / '+SYNERGIES.length+' 组 · 同时持有两项增幅</p>'+SYNERGIES.map(s=>row('chain',s.name+(profile.found.includes(s.id)?' <sup>已点亮</sup>':''),[s.a,s.b].map(k=>allCards.find(a=>a.id===k).name).join(' ＋ ')+'<br>'+s.text,'','',profile.found.includes(s.id)?'found':'')).join(''),close)}
 function record(){show(head('CHRONICLE','远征记录')+stats([['出征',profile.runs],['通关',profile.wins],['累计击败',profile.kills],['最远关卡',profile.best],['最高连斩',profile.combo||0],['已发现联动',profile.found.length]])+'<p>'+(memoryOnly?'存储不可用，当前只在本页保留进度。':'存档保存在当前浏览器，每次进入新关自动记录。')+'</p>',close)}
-function guide(){show(head('FIELD GUIDE','冒险指南')+row('dash','走位与闪避','拖动摇杆、点击地面或用 WASD 移动。角色自动攻击，按空格或 3 向移动方向闪避。')+row('bolt','主动爆发','按 2 释放范围技，Q 喝药。避开红色预警，收集青色星能，满 100 点自动爆发 6 秒。')+row('chest','拾取与打造','靠近会吸取掉落，清场自动收齐。高战力装备自动换上，其余分解成金币。点胸甲图标打造。')+row('chain','联动与存档','永冻配连锁可引爆冰爆。装备、金币和增幅当局有效，星砂天赋永久保留。Esc 暂停或返回。'),G.state==='play'?pause:close)}
+function guide(){show(head('FIELD GUIDE','冒险指南')+row('dash','走位与闪避','拖动摇杆、点击地面或用 WASD 移动。角色自动攻击，按空格或 3 向移动方向闪避。')+row('bolt','主动爆发','按 2 释放范围技，Q 喝药。第二关起久站会引来落雷。避开红圈，收集青色星能，满 100 点自动爆发 6 秒。')+row('chest','拾取与打造','靠近会吸取掉落，清场自动收齐。高战力装备自动换上，其余分解成金币。点胸甲图标打造。')+row('chain','联动与存档','永冻配连锁可引爆冰爆。装备、金币和增幅当局有效，星砂天赋永久保留。Esc 暂停或返回。'),G.state==='play'?pause:close)}
 function settings(){show(head('OPTIONS','游戏设置')+row('sound','音效','攻击、拾取和结算提示',profile.sound?'开启':'关闭','toggle sound')+row('bolt','画面震动','关闭可减少镜头抖动与受击闪光',profile.motion?'开启':'关闭','toggle motion')+btn('冒险指南','guide')+'<p>异界试炼 · 星砂纪元　1.0<br>'+(memoryOnly?'当前无法保存浏览器进度':'存档范围为当前设备及浏览器')+'</p>',G.state==='play'?pause:close)}
 function pause(){if(G.state!=='play')return;show(head('PAUSED','已暂停')+'<p>'+chapterName()+' · '+fmt(G.time)+'</p>'+btn('继续战斗','close','primary')+row('chest','装备打造','查看属性、强化与洗练','›','gear')+row('opts','游戏设置','声音、震动和操作说明','›','settings')+row('book','返回大厅','保留本关入口进度，重新进入从本关开头开始。','›','home')+btn('结束并结算','retire'),close)}
 function gear(slot){
